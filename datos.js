@@ -6,9 +6,10 @@ const VORTEX = {
   mensaje: "Hola, quiero ir a Vortex por primera vez.",
   instagram: "vortexclimb",
   mapa: "https://maps.app.goo.gl/SvRa4gMPMSXCB46k8",
-  direccion: "", // calle, número y colonia. Vacío = "Atlixco, Puebla"
+  direccion: "Av. Manuel Ávila Camacho 1101, Atlixco, Puebla.", // calle, número y colonia. Vacío = "Atlixco, Puebla"
 
   entrada: "$50",
+  mensualidad: "$500",
   anualidad: { anio: "2027", precio: "$2,500", pases: 12 },
 
   abierto: [
