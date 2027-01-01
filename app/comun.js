@@ -127,9 +127,19 @@ export function pestanas(lista, inicial, pinta, clase = 'pes') {
   const zona = h('div', { class: 'zona' });
   const barra = h('nav', { class: clase, 'aria-label': 'Secciones' });
   const ir = async (id, foco) => {
-    for (const b of barra.children) { if (b.dataset.id === id) { b.setAttribute('aria-current', 'page'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else b.removeAttribute('aria-current'); }
+    // Al actualizar la misma sección, la pantalla y el botón en uso se quedan donde estaban.
+    const misma = barra.querySelector('[aria-current]')?.dataset.id === id;
+    if (!misma) for (const b of barra.children) { if (b.dataset.id === id) { b.setAttribute('aria-current', 'page'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else b.removeAttribute('aria-current'); }
     zona.setAttribute('aria-busy', 'true');
-    try { const n = await pinta(id); if (barra.querySelector('[aria-current]')?.dataset.id === id) { llena(zona, ...[n].flat(9).filter(Boolean)); if (foco) scrollTo(0, 0); } }
+    try {
+      const n = await pinta(id);
+      if (barra.querySelector('[aria-current]')?.dataset.id === id) {
+        const y = scrollY, botones = () => [...zona.querySelectorAll('button')], uso = document.activeElement, i = botones().indexOf(uso);
+        llena(zona, ...[n].flat(9).filter(Boolean));
+        if (foco) scrollTo(0, 0);
+        else if (misma) { const b = botones()[i]; if (b?.textContent === uso.textContent) b.focus({ preventScroll: true }); scrollTo(0, y); }
+      }
+    }
     catch (e) { llena(zona, h('p', { class: 'vacio' }, e.message), boton('Intentar de nuevo', () => ir(id), 'btn')); }
     zona.removeAttribute('aria-busy');
   };
