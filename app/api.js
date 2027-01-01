@@ -74,7 +74,9 @@ const habiles = (f, n) => { while (n) { f = mas(f, 1); if (isod(f) < 6) n--; } r
 solicitudes.push({ id: id(), folio: 1, socio: adultos[9], tipo: 'rectificacion', detalle: 'Mi fecha de nacimiento está mal, es 14 de abril.', estado: 'abierta', respuesta: '', limite: habiles(mas(hoy(), -4), 20) });
 
 // ── Reglas
-let quien = 'socio', yo = VAL;
+// app.html?ver=admin abre la demo directo en ese puesto.
+const ver = new URLSearchParams(location.search).get('ver');
+let quien = ['socio', 'recepcion', 'admin', 'entrenador', 'nuevo'].includes(ver) ? ver : 'socio', yo = quien === 'nuevo' ? null : VAL;
 const anota = accion => bitacora.unshift({ en: local(ahora()), quien: personal.find(p => p.rol === quien)?.nombre ?? 'Sistema', accion });
 const cuota = s => { const m = membresias.filter(m => m.socio === s && !m.visita && !m.cancelada).sort((a, b) => b.fin.localeCompare(a.fin))[0]; if (!m) return { estado: 'sin_cuota' }; const d = dias(hoy(), m.fin); return { plan: m.plan.nombre, inicio: m.inicio, vence: m.fin, dias: d, pases: m.pases - m.usados, pases_total: m.pases, estado: d < 0 ? 'vencida' : d <= 7 ? 'por_vencer' : 'al_dia' }; };
 const S = i => socios.find(s => s.id === i) ?? mal('No encontramos a ese socio.'), mio = i => i ? S(i) : yo;
