@@ -18,7 +18,7 @@ export function acceso(raiz, modo = 'entrar') {
       forma([correo, clave()], 'Entrar', d => api.entrar(d.correo, d.clave)),
       h('div', { class: 'enl' }, boton('Crear mi cuenta', () => ir('crear'), 'liso'), boton('Olvidé mi contraseña', () => ir('olvide'), 'liso'))),
     crear: () => marco('Tu lugar en el muro', 'Una cuenta por persona adulta. Desde ella puedes agregar a los menores a tu cargo.', h('h2', {}, 'Crear mi cuenta'),
-      forma([correo, clave(true)], 'Crear cuenta', async d => { await api.crear(d.correo, d.clave); llena(raiz, marco('Revisa tu correo', null, h('h2', {}, 'Falta un paso'), h('p', {}, `Si ${d.correo} no tenía cuenta, te enviamos un enlace para confirmarla. Ábrelo y termina tu registro.`), boton('Volver a entrar', () => ir('entrar'), 'btn'))); }),
+      forma([correo, clave(true)], 'Crear cuenta', async d => { if (await api.crear(d.correo, d.clave)) return; llena(raiz, marco('Revisa tu correo', null, h('h2', {}, 'Falta un paso'), h('p', {}, `Si ${d.correo} no tenía cuenta, te enviamos un enlace para confirmarla. Ábrelo y termina tu registro.`), boton('Volver a entrar', () => ir('entrar'), 'btn'))); }),
       h('div', { class: 'enl' }, boton('Ya tengo cuenta', () => ir('entrar'), 'liso'))),
     olvide: () => marco('Recupera tu cuenta', null, h('h2', {}, 'Nueva contraseña'),
       forma([correo], 'Enviarme el enlace', async d => { await api.olvide(d.correo); aviso('Si ese correo tiene cuenta, el enlace ya va en camino.'); ir('entrar'); }),
