@@ -17,7 +17,7 @@ ul,ol{list-style:none;margin:0;padding:0}dl,dd{margin:0}
 .btn.chico{min-height:44px;padding:4px 14px}
 .liso{background:none;border:0;padding:10px 4px;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .liso:hover{text-decoration-thickness:3px}.liso:disabled{color:#767676;text-decoration:none;cursor:default}
-[aria-busy=true]{opacity:.55;transition:opacity .15s .2s}
+[aria-busy=true]{opacity:.55;transition:opacity .15s .2s}.zona[aria-busy=true]:empty::before{content:"Cargando…";display:block;padding:24px 0}
 .acc{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 .junto{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.junto>.campo,.junto>select{flex:1 1 220px}.entre{justify-content:space-between;align-items:start}.entre>div{flex:1 1 320px;display:grid;gap:8px}
 .sub{color:var(--gris);font-size:15px}

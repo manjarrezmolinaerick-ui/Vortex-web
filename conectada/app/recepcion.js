@@ -6,8 +6,8 @@ export function recepcion(raiz, cuenta) {
   let dia = hoy(), datos;
   const rol = cuenta.rol, abiertas = new Map();
   const cifras = h('div', { class: 'cifras' }), res = h('div', { class: 'resultado', 'aria-live': 'assertive' });
-  const trae = async () => {
-    datos = await api.rpc('recepcion_dia', { p_fecha: dia });
+  const trae = async lee => {
+    datos = await lee('recepcion_dia', { p_fecha: dia });
     const van = datos.clases.flatMap(k => k.personas.filter(x => x.estado !== 'espera')), t = m => datos.pagos.filter(g => !g.anulado && (!m || g.metodo === m)).reduce((a, g) => a + g.monto, 0);
     llena(cifras, ...[[datos.ingresos.length, 'entradas'], [van.length, 'reservas'], [van.filter(x => !x.pagado).length, 'por cobrar'], [dinero(t()), 'en caja y terminal']].map(([n, x]) => h('div', {}, h('b', {}, n), h('span', {}, x))));
   };
@@ -53,8 +53,8 @@ export function recepcion(raiz, cuenta) {
       x.estado === 'espera' ? marca('por_vencer', 'En espera') : dia <= hoy() ? h('div', { class: 'si-no', role: 'group', 'aria-label': `Asistencia de ${x.nombre}` }, [['asistio', 'Llegó', true], ['falto', 'No llegó', false]].map(([e, t, si]) => boton(t, async () => { await api.rpc('marcar_asistencia', { p_reserva: x.reserva, p_asistio: si }); await otra(); }, '', { 'aria-pressed': x.estado === e }))) : null,
       ['reservada', 'espera'].includes(x.estado) && dia >= hoy() && boton('Liberar', async () => { if (await confirmar('¿Liberar este lugar?', `${x.nombre} deja ${k.nombre}. Si hay lista de espera, pasa la siguiente persona.`, 'Liberar')) { await api.rpc('liberar_por', { p_reserva: x.reserva }); await otra(); } }, 'liso')));
   const vistas = {
-    async clases() {
-      await trae();
+    async clases(lee) {
+      await trae(lee);
       if (!datos.clases.length) return vacio('Este día no hay clases.');
       const sigue = dia === hoy() && datos.clases.find(k => !k.termino && !k.cancelada);
       return datos.clases.map(k => {
@@ -68,13 +68,13 @@ export function recepcion(raiz, cuenta) {
         return d;
       });
     },
-    async entradas() {
-      await trae();
+    async entradas(lee) {
+      await trae(lee);
       const T = { socio: '', visitante: 'Visita sin registro', invitado: 'Invitado de ' };
       return datos.ingresos.length ? h('ul', { class: 'gente-l' }, datos.ingresos.map(i => h('li', {}, h('time', {}, hora(i.hora)), h('div', {}, h('b', {}, i.tipo === 'visitante' ? T.visitante : T[i.tipo] + i.nombre), i.numero && h('small', {}, `${i.numero}`)), h('small', {}, i.metodo === 'qr' ? 'Con carnet' : 'Manual')))) : vacio(dia > hoy() ? 'Ese día todavía no llega.' : 'Nadie ha entrado.');
     },
-    async caja() {
-      await trae();
+    async caja(lee) {
+      await trae(lee);
       const t = m => datos.pagos.filter(g => !g.anulado && g.metodo === m).reduce((a, g) => a + g.monto, 0), c = datos.corte;
       return [h('div', { class: 'caja-t' }, Object.entries(METODO).map(([m, n]) => h('div', {}, h('span', {}, n), h('b', {}, dinero(t(m)))))),
         datos.pagos.length ? h('ul', { class: 'gente-l' }, datos.pagos.map(g => h('li', { class: g.anulado ? 'anulado' : '' }, h('div', {}, h('b', {}, g.nombre ?? 'Visita sin registro'), h('small', {}, `${g.concepto}, folio ${g.folio}, ${hora(g.hora)}${g.recibio ? `, recibió ${g.recibio}` : ''}`)), h('span', { class: 'met' }, g.anulado ? `Anulado: ${g.motivo}` : METODO[g.metodo]), h('b', { class: 'num' }, dinero(g.monto)),
@@ -84,13 +84,14 @@ export function recepcion(raiz, cuenta) {
     },
   };
   const titulo = h('h2'), sig = boton('Día siguiente', () => mueve(1), 'liso'), ant = boton('Día anterior', () => mueve(-1), 'liso'), hy = boton('Hoy', () => mueve(0), 'liso');
-  const mueve = async n => { dia = n ? suma(dia, n) : hoy(); titulo.textContent = mayus(dia === hoy() ? 'Hoy, ' + diaLargo(dia) : diaLargo(dia)); hy.hidden = dia === hoy(); sig.disabled = dia >= suma(hoy(), 7); await otra(); };
-  const p = pestanas([['clases', 'Clases'], ['entradas', 'Entradas'], ['caja', 'Caja']], 'clases', id => vistas[id]());
+  const titula = () => { titulo.textContent = mayus(dia === hoy() ? 'Hoy, ' + diaLargo(dia) : diaLargo(dia)); hy.hidden = dia === hoy(); sig.disabled = dia >= suma(hoy(), 7); };
+  const mueve = async n => { dia = n ? suma(dia, n) : hoy(); titula(); await otra(); };
+  const p = pestanas([['clases', 'Clases'], ['entradas', 'Entradas'], ['caja', 'Caja']], 'clases', (id, lee) => vistas[id](lee));
   llena(raiz, h('main', { class: 'recep' },
     h('aside', {}, h('h1', {}, 'Recepción'), h('label', { class: 'campo lector' }, h('span', {}, 'Registrar entrada'), lector), h('div', { class: 'acc' }, boton('Usar la cámara', camara, 'btn')), res,
       buscador('Buscar a un socio', s => ficha(s.id, { rol, cambio: otra })),
       h('div', { class: 'acc' }, boton('Nuevo socio', () => altaSocio(id => ficha(id, { rol, cambio: otra })), 'btn claro'), boton('Visita sin registro', async () => { if (await cobrar(null, { planes: datos?.planes })) await otra(); }, 'btn claro'))),
     h('div', { class: 'panel' }, h('div', { class: 'fecha' }, titulo, h('div', {}, ant, hy, sig)), cifras, p.barra, p.zona)));
-  mueve(0);
+  titula();
   return { ...p, ir: (id, f) => p.ir(vistas[id] ? id : 'clases', f) };
 }

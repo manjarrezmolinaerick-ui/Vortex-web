@@ -50,7 +50,7 @@ export function entrenador(raiz) {
       h('div', { class: 'ops' }, boton('Cargar rutina', () => editor({}, { grupo: g.id }), 'btn chico'), boton('Editar', () => editaGrupo(g), 'liso'), boton('Borrar', async () => { if (await confirmar('¿Borrar el grupo?', `Se borran también las rutinas de ${g.nombre}.`, 'Borrar')) { await api.rpc('borrar_grupo', { p_id: g.id }); await otra(); } }, 'liso'))))) : vacio('Crea un grupo para mandar la misma rutina a varias personas.')],
     hoy: () => D.clases.length ? D.clases.map(k => h('details', { class: 'sesion', open: k.personas.length > 0 }, h('summary', {}, h('time', {}, hora(k.hora)), h('b', {}, k.nombre), k.cancelada ? marca('vencida', 'Cancelada') : h('span', { class: 'cuenta' }, cuantos(k.personas.filter(x => x.estado !== 'espera').length, 'persona', 'personas'))), h('ul', { class: 'gente-l' }, k.personas.map(x => h('li', {}, h('b', {}, x.nombre), h('small', {}, { reservada: 'Apartado', asistio: 'Ya llegó', falto: 'No llegó', espera: 'En espera' }[x.estado])))))) : vacio('Hoy no hay clases.'),
   };
-  const p = pestanas([['rutinas', 'Rutinas'], ['grupos', 'Grupos'], ['hoy', 'Clases de hoy']], 'rutinas', async id => { D = await api.rpc('entrenador'); return vistas[id](); });
+  const p = pestanas([['rutinas', 'Rutinas'], ['grupos', 'Grupos'], ['hoy', 'Clases de hoy']], 'rutinas', async (id, lee) => { D = await lee('entrenador'); return vistas[id](); });
   llena(raiz, h('main', { class: 'ancha' }, h('h1', {}, 'Entrenador'), p.barra, p.zona));
   return p;
 }

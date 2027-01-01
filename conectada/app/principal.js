@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { llena, h, boton, logo, aviso } from './comun.js';
+import { llena, h, boton, logo, aviso, olvida } from './comun.js';
 import { acceso, pasoDos, registro, consentir } from './acceso.js';
 import { socio, derechos } from './socio.js';
 import { entrenador } from './entrenador.js';
@@ -10,13 +10,14 @@ const raiz = document.getElementById('raiz');
 const NOMBRES = { socio: 'Mi carnet', entrenador: 'Entrenador', recepcion: 'Recepción', admin: 'Administración' };
 let vista, recuperando = false, turno = 0, dentro = false;
 
-async function pinta(pestana) {
+// Con cuenta ya leída, cambiar de panel no la vuelve a pedir: cada función de la base revisa el permiso de todos modos.
+async function pinta(pestana, leida) {
   const yo = ++turno;
   document.querySelectorAll('dialog').forEach(d => d.close());
   dentro = !!await api.sesion();
-  if (!dentro) { vista = null; return acceso(raiz); }
+  if (!dentro) { vista = null; olvida(); return acceso(raiz); }
   if (recuperando) return acceso(raiz, 'nueva');
-  const c = await api.rpc('mi_cuenta');
+  const c = leida ?? await api.rpc('mi_cuenta');
   if (yo !== turno) return;
   if (c.falta_2fa) return pasoDos(raiz, () => pinta());
   const vistas = [...{ admin: ['admin', 'recepcion', 'entrenador'], recepcion: ['recepcion'], entrenador: ['entrenador'] }[c.rol] ?? [], ...(c.socio ? ['socio'] : [])];
@@ -25,7 +26,7 @@ async function pinta(pestana) {
   if (vista === 'socio' && !c.socio.consentido) return consentir(raiz, () => pinta(), derechos);
   const cuerpo = h('div', { class: 'cuerpo' });
   llena(raiz, h('header', { class: 'arriba' }, h('a', { href: 'index.html', 'aria-label': 'Ir a la página de Vortex' }, logo()),
-    vistas.length > 1 && h('nav', { 'aria-label': 'Paneles' }, vistas.map(v => h('button', { type: 'button', 'aria-current': v === vista && 'page', onclick: () => { vista = v; pinta().catch(falla); } }, NOMBRES[v]))),
+    vistas.length > 1 && h('nav', { 'aria-label': 'Paneles' }, vistas.map(v => h('button', { type: 'button', 'aria-current': v === vista && 'page', onclick: e => { vista = v; for (const b of e.currentTarget.parentNode.children) b.removeAttribute('aria-current'); e.currentTarget.setAttribute('aria-current', 'page'); pinta(null, v === 'socio' ? null : c).catch(falla); } }, NOMBRES[v]))),
     !api.demo && boton('Salir', () => api.salir(), 'liso')), cuerpo);
   const p = { socio: () => socio(cuerpo, c, t => pinta(t)), entrenador: () => entrenador(cuerpo), recepcion: () => recepcion(cuerpo, c), admin: () => admin(cuerpo, c) }[vista]();
   await p.ir(typeof pestana === 'string' ? pestana : { socio: 'carnet', entrenador: 'rutinas', recepcion: 'clases', admin: 'socios' }[vista]);
@@ -43,6 +44,7 @@ if (!api.demo && self !== top) raiz.textContent = 'Por seguridad, abre esta pág
 else {
   addEventListener('vortex:pinta', () => { recuperando = false; vista = null; pinta().catch(falla); });
   api.alCambiar(e => {
+    if (e === 'SIGNED_OUT' || (e === 'SIGNED_IN' && !dentro)) olvida();
     if (e === 'PASSWORD_RECOVERY') recuperando = true;
     // Supabase repite SIGNED_IN al volver a la pestaña: solo cuenta si no había sesión, para no borrar lo escrito.
     if (['SIGNED_OUT', 'PASSWORD_RECOVERY'].includes(e) || (e === 'SIGNED_IN' && !dentro)) pinta().catch(falla);

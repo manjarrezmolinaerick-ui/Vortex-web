@@ -123,25 +123,49 @@ export function codigoQR(texto) {
   return svg(`0 0 ${n + 4} ${n + 4}`, { class: 'qr', role: 'img', 'aria-label': 'Código QR del carnet', 'shape-rendering': 'crispEdges' }, ['path', { d: `M0 0h${n + 4}v${n + 4}h-${n + 4}z`, fill: '#fff' }], ['path', { d, fill: '#121212' }]);
 }
 
+// Lo último que se vio de cada sección, solo en la memoria de esta pestaña: al volver aparece
+// de inmediato y se compara con la base. Se borra al salir de la cuenta.
+const visto = new Map();
+export const olvida = () => visto.clear();
+const lector = usados => async (fn, args = {}) => {
+  const k = fn + JSON.stringify(args);
+  if (usados && visto.has(k)) { usados.push([k, fn, args]); return JSON.parse(visto.get(k)); }
+  const r = await api.rpc(fn, args); visto.set(k, JSON.stringify(r)); return r;
+};
+export const adelanta = (fn, args) => lector([])(fn, args).catch(() => {});
+
 export function pestanas(lista, inicial, pinta, clase = 'pes') {
-  const zona = h('div', { class: 'zona' });
+  let turno = 0, toco = false;
+  const zona = h('div', { class: 'zona', oninput: e => { if (e.target.type !== 'search') toco = true; } });
+  // Cambia el contenido y devuelve el cursor al buscador que se estaba usando.
+  const cambia = n => { const a = document.activeElement, b = zona.contains(a) && a.type === 'search' && a.id, v = b && a.value; llena(zona, ...[n].flat(9).filter(Boolean)); const c = b && document.getElementById(b); if (c) { c.value = v; c.focus({ preventScroll: true }); } };
   const barra = h('nav', { class: clase, 'aria-label': 'Secciones' });
   const ir = async (id, foco) => {
     // Al actualizar la misma sección, la pantalla y el botón en uso se quedan donde estaban.
     const misma = barra.querySelector('[aria-current]')?.dataset.id === id;
     if (!misma) for (const b of barra.children) { if (b.dataset.id === id) { b.setAttribute('aria-current', 'page'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else b.removeAttribute('aria-current'); }
+    const usados = misma ? null : [], yo = ++turno, sigue = () => yo === turno && barra.querySelector('[aria-current]')?.dataset.id === id;
     zona.setAttribute('aria-busy', 'true');
     try {
-      const n = await pinta(id);
-      if (barra.querySelector('[aria-current]')?.dataset.id === id) {
+      const n = await pinta(id, lector(usados));
+      if (sigue()) {
         const y = scrollY, botones = () => [...zona.querySelectorAll('button')], uso = document.activeElement, i = botones().indexOf(uso);
         llena(zona, ...[n].flat(9).filter(Boolean));
         if (foco) scrollTo(0, 0);
         else if (misma) { const b = botones()[i]; if (b?.textContent === uso.textContent) b.focus({ preventScroll: true }); scrollTo(0, y); }
+        toco = false;
       }
     }
     catch (e) { llena(zona, h('p', { class: 'vacio' }, e.message), boton('Intentar de nuevo', () => ir(id), 'btn')); }
-    zona.removeAttribute('aria-busy');
+    if (yo === turno) zona.removeAttribute('aria-busy');
+    if (!usados?.length || !sigue()) return;
+    // Lo guardado ya está en pantalla; si la base trae algo distinto, se actualiza sin borrar lo que se esté escribiendo.
+    try {
+      const cambios = await Promise.all(usados.map(async ([k, fn, args]) => { const antes = visto.get(k), ahora = JSON.stringify(await api.rpc(fn, args)); visto.set(k, ahora); return antes !== ahora; }));
+      if (!cambios.some(Boolean) || !sigue() || !zona.isConnected || toco) return;
+      const n = await pinta(id, lector([])), y = scrollY;
+      if (sigue() && !toco) { cambia(n); scrollTo(0, y); }
+    } catch { if (sigue() && zona.isConnected) aviso('No pudimos actualizar. Puede que estés viendo datos de hace un momento.', true); }
   };
   for (const [id, t] of lista) barra.append(h('button', { type: 'button', 'data-id': id, onclick: () => ir(id, true) }, t));
   return { barra, zona, ir, actual: () => barra.querySelector('[aria-current]')?.dataset.id };
