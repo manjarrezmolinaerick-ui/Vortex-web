@@ -41,7 +41,7 @@ export const api = {
     const listo = all.find(f => f.status === 'verified');
     if (listo) return { id: listo.id };
     for (const f of all) await sb.auth.mfa.unenroll({ factorId: f.id });
-    const n = revisa(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Vortex' }));
+    const n = revisa(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Vortex', issuer: 'Vortex' }));
     return { id: n.id, qr: n.totp.qr_code, secreto: n.totp.secret };
   },
   async verificar(factorId, code) { revisa(await sb.auth.mfa.challengeAndVerify({ factorId, code })); },

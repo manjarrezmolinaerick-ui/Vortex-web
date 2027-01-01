@@ -33,7 +33,7 @@ export async function pasoDos(raiz, listo) {
   const f = await api.pasoDos();
   llena(raiz, marco('Administración', 'Esta cuenta ve los datos de todos los socios. Por eso pide un segundo paso.',
     h('h2', {}, f.qr ? 'Activa la verificación' : 'Escribe tu código'),
-    f.qr ? [h('ol', { class: 'pasos' }, h('li', {}, 'Abre Google Authenticator u otra app de códigos en tu celular.'), h('li', {}, 'Escanea este código.'), h('li', {}, 'Escribe los 6 números que aparecen.')),
+    f.qr ? [h('ol', { class: 'pasos' }, h('li', {}, 'Instala y abre Google Authenticator en tu celular.'), h('li', {}, 'Ahí toca + y «Escanear un código QR». No uses la cámara normal: abre otra app.'), h('li', {}, 'Escribe aquí los 6 números que aparecen en el celular. Cambian cada 30 segundos.')),
       h('img', { class: 'qr-mfa', src: f.qr, alt: 'Código QR para la app de verificación' }), h('p', {}, h('small', {}, 'Si no puedes escanearlo, escribe esta clave en la app: '), h('code', {}, f.secreto))]
       : h('p', {}, 'Abre tu app de códigos y escribe los 6 números de Vortex.'),
     forma([{ id: 'codigo', etiqueta: 'Código de 6 números', inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxlength: 6 }], 'Verificar', async d => { await api.verificar(f.id, d.codigo); await listo(); }),
